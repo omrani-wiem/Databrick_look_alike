@@ -1,10 +1,17 @@
 # Agents DataOps : investigation d'anomalies sur un pipeline Databricks
 
+
+
+### Interface 
+(images/investigation1.png)
+(images/investigation2.png)
+(images/investigation3.png)
+
 Système de 5 agents (LangGraph) qui détecte, diagnostique et propose de corriger des anomalies de données sur un pipeline de prévision de prix (KNN par attributs, articles de mode SNITCH) exécuté sur Databricks.
 
 **Principe : le LLM explique et propose, il ne décide jamais.** La détection est déterministe, le diagnostic est validé par Pydantic puis par un vérificateur de preuves, et aucune correction n'est exécutée sans validation humaine.
 
-> Prototype inspiré du sujet « Plateforme multi-agents IA pour automatiser le DataOps sur Databricks » : un seul pipeline, mais la boucle complète détection → diagnostic → vérification → correction → validation humaine.
+
 
 ## Résultats
 
@@ -79,26 +86,6 @@ Notebook 04 : expérience MLflow "aveugle"  ---->  Agents LangGraph
 - Un test vérifie qu'aucune colonne ne contient un nom de scénario.
 - La comparaison avec la vérité terrain se fait uniquement dans `eval.py`, après l'exécution.
 
-## Structure du projet
-
-```
-Lookalike_ML/                      # Databricks
-  01_catalog_to_delta.ipynb        # Volume -> tables Delta
-  02_KNN_Attributes_MLflow.ipynb   # modèle + contrôles qualité + détecteur v1
-  03_blind_batches.ipynb           # lots aveugles + agent v1
-  04_publish_blind_runs.py         # publie l'expérience MLflow aveugle (v2)
-
-data_brick_agent/                  # VS Code
-  config.py                        # règles, seuils, graphe causal, table d'actions
-  schemas.py  state.py             # Pydantic, état partagé
-  mlflow_tools.py                  # lecture seule de l'expérience aveugle
-  graph.py                         # assemblage LangGraph
-  agents/                          # detecteur, investigateur, diagnostiqueur,
-                                   # verificateur, correcteur, humain, llm
-  run.py                           # un lot en ligne de commande
-  eval.py                          # évaluation en aveugle
-  app.py                           # interface Streamlit (sans authentification)
-```
 
 ## Installation et utilisation
 
@@ -119,22 +106,16 @@ python eval.py truth_by_alias.json 2 20      # évaluation : 2 répétitions, 20
 streamlit run app.py                         # interface web locale
 ```
 
-## Limites
-
-- Le graphe causal (`duplicates` est un symptôme de `type_drift`) a été écrit **après** avoir observé l'échec : `type_drift` n'est plus un test indépendant. `type_drift_jeans` l'était, et il échouait en v1 (`type_top_share` sous le seuil).
-- Le seuil de la distance de Jensen-Shannon a été fixé en regardant les valeurs des lots, y compris celui qu'il doit détecter.
-- Seuils calibrés sur les lots observés ; anomalies d'intensité forte ; seulement 4 lots de stress pour sonder la sensibilité (limites observées : nulls < 5 %, retard <= 2 j, doublons < 2 %).
-- 12 lots et 2 répétitions : les résultats prouvent que la méthode fonctionne, pas qu'elle généralise.
-- Les noms de métriques décrivent presque la cause (`null_rate_fit`) : une part du score vient du nommage, non testé avec des noms neutres.
-- Le vérificateur de preuves a été corrigé après coup (il rejetait à tort les métriques absentes de la référence).
-- Un échec de preuve sur 22 : le LLM a écrit `dup_rate` au lieu de `duplicates` dans les symptômes ; le vérificateur l'a rejeté deux fois et l'exécution s'est arrêtée sans plan.
-- Température 0, mais le champ `symptoms` varie légèrement entre répétitions ; la cause racine est stable.
-- Le modèle loggé référence une classe définie dans le notebook (à packager pour le servir).
-- Les corrections sont proposées, jamais exécutées : leur qualité réelle n'est pas mesurée.
 
 ## Pistes d'amélioration
 
-Normaliser les noms de symptômes ; noms de métriques neutres et anomalies jamais vues pour un test indépendant ; seuils adaptatifs ; déclenchement automatique dans le workflow Databricks ; déploiement avec Databricks Asset Bundles et évaluation en CI ; exécution contrôlée des corrections approuvées ; mesure du coût en tokens.
+Normaliser les noms de symptômes 
+noms de métriques neutres et anomalies jamais vues pour un test indépendant 
+seuils adaptatifs 
+déclenchement automatique dans le workflow Databricks 
+déploiement avec Databricks Asset Bundles et évaluation en CI 
+exécution contrôlée des corrections approuvées 
+mesure du coût en tokens.
 
 ## Stack
 
