@@ -2,7 +2,7 @@
 import os
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(override=True)
 
 # MLflow : le notebook databricks/04_publish_blind_runs.py crée cette expérience "aveugle"
 # (un run par alias, métriques + profil de colonnes, AUCUN nom de scénario).

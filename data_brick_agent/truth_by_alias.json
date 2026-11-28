@@ -1,0 +1,14 @@
+{
+"b_9933e5": "duplicates",
+"b_6a373f": "stale_data",
+"b_ceeaf0": "type_drift",
+"b_d0a340": "stale_data",
+"b_6a3eae": "type_drift",
+"b_16b46a": null,
+"b_ee1d15": "duplicates",
+"b_4661c7": "null_spike",
+"b_e23a7a": "schema_change",
+"b_672881": "bad_price_unit",
+"b_c06499": "null_spike",
+"b_5a55fa": "bad_price_unit"
+}
