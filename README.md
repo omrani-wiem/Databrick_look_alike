@@ -3,9 +3,11 @@
 
 
 ### Interface 
-!(images/investigation1.png)
-!(images/investigation2.png)
-!(images/investigation3.png)
+![Investigation 1](image/investigation1.png)
+
+![Investigation 2](image/investigation2.png)
+
+![Investigation 3](image/investigation3.png)
 
 Système de 5 agents (LangGraph) qui détecte, diagnostique et propose de corriger des anomalies de données sur un pipeline de prévision de prix (KNN par attributs, articles de mode SNITCH) exécuté sur Databricks.
 
