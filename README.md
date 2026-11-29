@@ -9,6 +9,8 @@
 
 ![Investigation 3](image/investigation3.png)
 
+![Investigation 4](image/image.png)
+
 Système de 5 agents (LangGraph) qui détecte, diagnostique et propose de corriger des anomalies de données sur un pipeline de prévision de prix (KNN par attributs, articles de mode SNITCH) exécuté sur Databricks.
 
 **Principe : le LLM explique et propose, il ne décide jamais.** La détection est déterministe, le diagnostic est validé par Pydantic puis par un vérificateur de preuves, et aucune correction n'est exécutée sans validation humaine.
