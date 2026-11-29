@@ -24,7 +24,7 @@ FIX = Path(__file__).parent / "fixtures"
 
 
 def _load(name):
-       return json.loads((FIX / f"{name}.json").read_text(encoding="utf-8"))
+    return json.loads((FIX / f"{name}.json").read_text(encoding="utf-8"))
 
 
 def test_reference_has_no_alert():

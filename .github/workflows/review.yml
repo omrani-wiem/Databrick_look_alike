@@ -1,0 +1,26 @@
+name: review
+
+on:
+  pull_request:
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Installer les dépendances
+        run: pip install langgraph langchain-groq pydantic python-dotenv
+      - name: Relecture du diff (le LLM est ignoré si le secret GROQ_API_KEY est absent)
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          ARGS="--base origin/${{ github.base_ref }} --out review.md"
+          if [ -z "$GROQ_API_KEY" ]; then ARGS="$ARGS --no-llm"; fi
+          python review.py $ARGS || STATUS=$?
+          cat review.md >> "$GITHUB_STEP_SUMMARY"
+          exit ${STATUS:-0}

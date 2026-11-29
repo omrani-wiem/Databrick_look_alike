@@ -10,10 +10,13 @@ def fires(v, ref, mode, p) -> bool:
     return v > ref + p if mode == "ref_add" else v > ref * p
 
 
-def evaluate(metrics: dict, reference: dict) -> list:
-    """Retourne les alertes [{"check","metric","value","ref","role"}] d'un lot."""
+def evaluate(metrics: dict, reference: dict, rules=None, causes=None) -> list:
+    """Retourne les alertes [{"check","metric","value","ref","role"}] d'un lot.
+    rules / causes : jeux de règles alternatifs (utilisé par le Relecteur pour comparer avant/après)."""
+    rules = RULES if rules is None else rules
+    causes = CAUSES if causes is None else causes
     findings, seen = [], set()
-    for cause, metric, mode, p in RULES:
+    for cause, metric, mode, p in rules:
         v = metrics.get(metric)
         if v is None or cause in seen:
             continue
@@ -24,7 +27,7 @@ def evaluate(metrics: dict, reference: dict) -> list:
     names = {f["check"] for f in findings}
     for f in findings:
         f["role"] = ("symptom_candidate"
-                     if any(c in names for c in CAUSES.get(f["check"], [])) else "candidate_cause")
+                     if any(c in names for c in causes.get(f["check"], [])) else "candidate_cause")
     return findings
 
 
