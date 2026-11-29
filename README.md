@@ -1,7 +1,3 @@
-# Agents DataOps : investigation d'anomalies sur un pipeline Databricks
-
-
-
 ### Interface 
 ![Investigation 1](image/investigation1.png)
 
@@ -11,11 +7,13 @@
 
 ![Investigation 4](image/image.png)
 
-Système de 5 agents (LangGraph) qui détecte, diagnostique et propose de corriger des anomalies de données sur un pipeline de prévision de prix (KNN par attributs, articles de mode SNITCH) exécuté sur Databricks.
+# Agents DataOps : investigation d'anomalies sur un pipeline Databricks
+
+Système de 7 agents (LangGraph) qui détecte, diagnostique, propose de corriger et teste des anomalies de données sur un pipeline de prévision de prix (KNN par attributs, articles de mode SNITCH) exécuté sur Databricks. Un septième agent, le Relecteur, contrôle les changements de règles (`git diff`) dans un graphe séparé.
 
 **Principe : le LLM explique et propose, il ne décide jamais.** La détection est déterministe, le diagnostic est validé par Pydantic puis par un vérificateur de preuves, et aucune correction n'est exécutée sans validation humaine.
 
-
+>  un seul pipeline, détection → diagnostic → vérification → correction → validation humaine.
 
 ## Résultats
 
@@ -50,6 +48,10 @@ Notebook 04 : expérience MLflow "aveugle"  ---->  Agents LangGraph
                                                         | rejet : retour au 3 (2 essais max)
                                                    5. correcteur      LLM -> PlanCorrection
                                                    6. humain          interrupt : approuver / rejeter
+                                                   7. testeur         (si approuvé) test pytest de non-régression
+                                                        |
+                                                        v
+                                                   tests/generated/  ---->  GitHub Actions (pytest à chaque push)
 ```
 
 | Agent | Nature | Rôle |
@@ -60,6 +62,19 @@ Notebook 04 : expérience MLflow "aveugle"  ---->  Agents LangGraph
 | Vérificateur | Code déterministe | Compare chaque preuve aux métriques MLflow (tolérance 1 %), contrôle la cohérence avec les alertes |
 | Correcteur | LLM + table d'actions | Plan de remédiation ; l'action est imposée par la cause |
 | Validation humaine | `interrupt` LangGraph | Aucune action sans accord |
+| Testeur (CI/CD data) | Code déterministe, auto-validé | Après approbation, génère `tests/generated/test_<cause>_<alias>.py` ; le test doit passer sur le lot sain et détecter la cause sur le lot anormal, sinon il est rejeté |
+| Relecteur (graphe séparé) | Code déterministe + LLM | Relit un `git diff` : règles modifiées (assouplies ou durcies), rejeu des nouvelles règles sur les lots déjà approuvés, puis revue des risques par le LLM ; verdict `approve`, `needs_changes` ou `block` avec un plancher déterministe que le LLM ne peut pas abaisser |
+
+### Relecteur : comment il décide
+
+```
+git diff -> collect_diff -> analyse_regles -> impact_lots -> relecteur (LLM) -> garde_fous -> rapport
+```
+
+- Une règle supprimée ou un seuil assoupli (moins d'alertes) donne au moins `needs_changes`.
+- Une cause qui n'est plus détectée sur un lot déjà approuvé (régression), ou une alerte sur le lot de référence, donne `block`.
+- Les risques cités par le LLM sur un fichier absent du diff sont supprimés. Sans LLM (`--no-llm`, clé absente, quota), la revue déterministe reste valable.
+- Le code de sortie est 1 si le plancher déterministe est `block`, ce qui fait échouer la CI sur une régression et jamais sur une variation du LLM.
 
 ## Pipeline de données
 
@@ -90,7 +105,6 @@ Notebook 04 : expérience MLflow "aveugle"  ---->  Agents LangGraph
 - Un test vérifie qu'aucune colonne ne contient un nom de scénario.
 - La comparaison avec la vérité terrain se fait uniquement dans `eval.py`, après l'exécution.
 
-
 ## Installation et utilisation
 
 **1. Databricks** : exécuter les notebooks 01 à 03, puis `04_publish_blind_runs.py` (calcule `type_js_divergence`, publie l'expérience aveugle, écrit `truth_by_alias.json` dans le Volume).
@@ -108,18 +122,13 @@ cp .env.example .env     # DATABRICKS_HOST, DATABRICKS_TOKEN, GROQ_API_KEY
 python run.py b_xxxxxx                       # un lot, avec validation humaine dans le terminal
 python eval.py truth_by_alias.json 2 20      # évaluation : 2 répétitions, 20 s de pause (quota Groq)
 streamlit run app.py                         # interface web locale
+pytest -q                                    # tests de règles + tests générés (aucun accès Databricks requis)
+python review.py                             # revue des changements non commités (--base origin/main, --no-llm)
 ```
-
 
 ## Pistes d'amélioration
 
-Normaliser les noms de symptômes 
-noms de métriques neutres et anomalies jamais vues pour un test indépendant 
-seuils adaptatifs 
-déclenchement automatique dans le workflow Databricks 
-déploiement avec Databricks Asset Bundles et évaluation en CI 
-exécution contrôlée des corrections approuvées 
-mesure du coût en tokens.
+Normaliser les noms de symptômes ; déploiement assisté (Databricks Asset Bundles, après approbation humaine) ; noms de métriques neutres et anomalies jamais vues pour un test indépendant ; seuils adaptatifs ; déclenchement automatique dans le workflow Databricks ; évaluation rejouée en CI ; exécution contrôlée des corrections approuvées ; mesure du coût en tokens.
 
 ## Stack
 

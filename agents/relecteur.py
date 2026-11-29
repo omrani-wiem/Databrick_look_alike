@@ -140,18 +140,31 @@ Donne un verdict (approve / needs_changes / block), un résumé en 2 phrases, le
 du diff concerné) et des suggestions précises. N'invente ni fichier, ni valeur, ni test. Si le changement est
 anodin, dis-le (approve, aucun risque)."""
 
-_structured = None
+_structured = None   # crochet de test : un objet avec .invoke(prompt) -> Review
+
+
+def _ask(prompt: str) -> Review:
+    """Mode JSON d'abord (fiable avec gpt-oss sur Groq), appel d'outil structuré en repli."""
+    if _structured is not None:
+        return _structured.invoke(prompt)
+    from agents.llm import make_llm
+    llm = make_llm()
+    schema = json.dumps(Review.model_json_schema(), ensure_ascii=False)
+    json_prompt = (prompt + "\n\nRéponds UNIQUEMENT par un objet JSON (aucun texte autour) conforme à ce schéma :\n"
+                   + schema)
+    try:
+        msg = llm.bind(response_format={"type": "json_object"}).invoke(json_prompt)
+        m = re.search(r"\{.*\}", msg.content, re.S)
+        return Review.model_validate_json(m.group(0))
+    except Exception:
+        return llm.with_structured_output(Review).invoke(prompt)
 
 
 def relecteur(state: dict) -> dict:
-    global _structured
     if state.get("no_llm"):
         return {"llm_review": None, "llm_error": "LLM désactivé (--no-llm)"}
     try:
-        if _structured is None:
-            from agents.llm import make_llm
-            _structured = make_llm().with_structured_output(Review)
-        rev = _structured.invoke(PROMPT.format(
+        rev = _ask(PROMPT.format(
             files=state["changed_files"], rule_changes=state["rule_changes"],
             const_changes=state["const_changes"], impact=state["impact"],
             trunc=" (tronqué)" if state["truncated"] else "", diff=state["diff"]))
