@@ -13,6 +13,7 @@ def main(batch: str):
         ok = input("\nApprouver ? (o/n) : ").strip().lower() == "o"
         res = app.invoke(Command(resume={"approved": ok, "comment": ""}), cfg)
         print("Décision :", res["human_decision"])
+        print("Test généré :", res.get("generated_test"))
     else:
         print("Aucune alerte, ou diagnostic non vérifié :")
         print(json.dumps(res.get("diagnosis"), indent=2, ensure_ascii=False))

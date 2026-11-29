@@ -105,13 +105,25 @@ if plan:
         (st.success if ok else st.warning)(
             f"{'✅ Plan approuvé' if ok else '⛔ Plan rejeté'}"
             + (f" — {run['decision']['comment']}" if run["decision"]["comment"] else ""))
+        gt = (run.get("final") or {}).get("generated_test")
+        if gt:
+            st.markdown("### 6. Test de non-régression (agent Testeur)")
+            if gt["status"] == "written":
+                st.success(f"Test écrit : `{gt['path']}` — {gt['reason']}")
+                try:
+                    st.code(open(gt["path"], encoding="utf-8").read(), language="python")
+                except OSError:
+                    pass
+                st.caption("Lance `pytest -q` pour le rejouer ; la CI GitHub le rejouera à chaque push.")
+            else:
+                st.warning(f"Aucun test écrit ({gt['status']}) : {gt['reason']}")
     elif interrupted:
         comment = st.text_input("Commentaire (optionnel)")
         a, b = st.columns(2)
         for label, approved, col in [("✅ Approuver", True, a), ("⛔ Rejeter", False, b)]:
             if col.button(label, use_container_width=True):
                 decision = {"approved": approved, "comment": comment}
-                ss.graph.invoke(Command(resume=decision), run["cfg"])
+                run["final"] = ss.graph.invoke(Command(resume=decision), run["cfg"])
                 run["decision"] = decision
                 st.rerun()
 

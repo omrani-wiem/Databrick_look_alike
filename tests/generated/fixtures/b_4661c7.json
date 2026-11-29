@@ -1,0 +1,20 @@
+{
+  "dup_rate": 0.0,
+  "mae": 92.28011533785585,
+  "mape": 7.3968480625429,
+  "n_cols": 21.0,
+  "n_missing_expected_cols": 0.0,
+  "n_rows": 8832.0,
+  "null_rate_Price": 0.0,
+  "null_rate_collar": 0.0,
+  "null_rate_color": 0.0,
+  "null_rate_fit": 0.09997735507246377,
+  "null_rate_material": 0.0,
+  "null_rate_pattern": 0.0,
+  "null_rate_sleeve": 0.0,
+  "null_rate_tags_clean": 0.0,
+  "null_rate_type": 0.0,
+  "precision_20": 88.20422535211267,
+  "type_js_divergence": 0.0,
+  "type_top_share": 0.5768795289855072
+}
